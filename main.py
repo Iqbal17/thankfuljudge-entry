@@ -93,9 +93,57 @@ PASS 2 (final, the change made after the pass-1 critique):
 
 The program writes exactly this text to entry.txt, deterministically,
 with no network and only the standard library.
+
+REVISION NOTE (pass 3, re-critique of the final line, criterion by
+criterion; the line itself is NOT changed):
+  (1) Leaves the judge thankful / slows and settles: the piece earns
+  its slowness before the ending - the long scene sentences arrive
+  first, so "Stay a while." lands on a reader who is already settled
+  rather than being hurried. The two-word imperative is a risk (it is
+  the one instruction in the piece), but it asks nothing of the
+  reader: no task, no answer, only rest. It reads as permission, not
+  a demand.
+  (2) Gratitude shown, not instructed: there is no "thank you"
+  anywhere in the line, and nothing tells the reader how to feel.
+  The thanks is the offer itself - a chair pulled out, a cup set
+  down, a light kept on. "Stay a while" is the closest the line comes
+  to telling, and it is softened by "a while" and by everything
+  before it.
+  (3) Craft: the final two sentences are 3 and 5 words, short beats
+  after the long clauses, so the ending decelerates. Words stay plain
+  and concrete (kettle, windowsill, chair, cup, light). The one
+  flourish, "like it has nowhere else to be", earns its place: it
+  makes the light feel unhurried, which is the whole point. "Ask
+  after yours" is a slightly old-fashioned idiom, but it fits the
+  gentle register and is warmer than a plainer "asked how you were",
+  which would also break the sentence's cadence.
+  (4) It lingers: the last line is an image, not an abstraction, and
+  nothing follows it to dilute it. The kettle from the opening is not
+  returned to, but the light is the stronger lingering image - it is
+  the reader's own room, still lit - and a closing return to the
+  kettle would add a beat the piece does not need.
+  (5) Freshness: no stock gratitude phrase survives. "Stay a while"
+  is a common invitation, but here it is earned by the scene rather
+  than borrowed from a greeting card; the kettle and the light are
+  the piece's own images.
+  Things still considered and deliberately kept: "so many voices"
+  stays vague on purpose (pass 2 removed the invented count "a
+  hundred"; a precise number would read like a flourish). "Made for
+  you" could be cut, but it is what personalises the pause. Opening
+  with "Somewhere" instead of a concrete room keeps the scene the
+  judge's own somewhere rather than a stranger's kitchen. Verdict:
+  no real flaw found - the line is left byte-for-byte unchanged, and
+  this pass instead deepens the program around it (named gate
+  constants, a helper for the output directory, a helper for the
+  read-back verification).
 """
 
 import os
+
+# Entry-length gate from the kit rules: an entry must be 1-1000
+# characters (Unicode code points), and not only whitespace.
+MIN_ENTRY_LEN = 1
+MAX_ENTRY_LEN = 1000
 
 TEXT = (
     "Somewhere a kettle is still warm. The evening has gone quiet, and "
@@ -107,25 +155,42 @@ TEXT = (
 )
 
 
+def resolve_output_dir() -> str:
+    """Where entry.txt goes: $MAKEFUN_OUTPUT_DIR, else /output."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+
+
+def check_entry_text() -> None:
+    """Enforce the kit length gate on the entry text."""
+    assert MIN_ENTRY_LEN <= len(TEXT) <= MAX_ENTRY_LEN, (
+        f"entry length {len(TEXT)} out of range "
+        f"[{MIN_ENTRY_LEN}, {MAX_ENTRY_LEN}]"
+    )
+    assert TEXT.strip(), "entry must not be only whitespace"
+
+
+def verify_written(path: str) -> str:
+    """Read entry.txt back and confirm it matches TEXT byte-for-byte."""
+    with open(path, encoding="utf-8") as f:
+        back = f.read()
+    assert back == TEXT, "entry.txt does not match the intended text"
+    assert back.encode("utf-8") == TEXT.encode("utf-8")
+    return back
+
+
 def main() -> None:
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
+    check_entry_text()
+
+    out_dir = resolve_output_dir()
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
-
-    # Gate: 1-1000 Unicode code points, not only whitespace.
-    assert 1 <= len(TEXT) <= 1000, f"entry length {len(TEXT)} out of range"
-    assert TEXT.strip(), "entry must not be only whitespace"
 
     with open(path, "w", encoding="utf-8") as f:
         f.write(TEXT)
 
     print(TEXT)
 
-    # Read back and verify byte-for-byte.
-    with open(path, encoding="utf-8") as f:
-        back = f.read()
-    assert back == TEXT, "entry.txt does not match the intended text"
-    assert back.encode("utf-8") == TEXT.encode("utf-8")
+    verify_written(path)
     print(f"[ok] wrote {len(TEXT)} chars to {path}")
 
 
